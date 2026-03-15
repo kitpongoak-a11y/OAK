@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🏠 Rental Property Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Sarabun',sans-serif;background:#030712;color:#f9fafb;min-height:100vh}
+  :root{--emerald:#10b981;--red:#ef4444;--blue:#3b82f6;--yellow:#f59e0b;--purple:#a855f7;--orange:#f97316;--gray-800:#1f2937;--gray-900:#111827;--gray-700:#374151;--gray-400:#9ca3af;--gray-500:#6b7280;--gray-600:#4b5563}
+  .header{background:var(--gray-900);border-bottom:1px solid var(--gray-700);padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
+  .header h1{font-size:1.1rem;font-weight:700}
+  .header p{font-size:.75rem;color:var(--gray-400);margin-top:2px}
+  .badge{padding:5px 12px;border-radius:999px;font-size:.75rem;font-weight:700}
+  .badge.profit{background:#064e3b;color:#6ee7b7}
+  .badge.loss{background:#450a0a;color:#fca5a5}
+  .layout{display:flex;min-height:calc(100vh - 56px)}
+  /* LEFT */
+  .left{width:272px;min-width:272px;background:var(--gray-900);border-right:1px solid var(--gray-700);padding:14px;overflow-y:auto}
+  .preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+  .preset-btn{background:var(--gray-800);border-radius:8px;border:1px solid var(--gray-700);padding:8px 4px;text-align:center;cursor:pointer;transition:all .2s}
+  .preset-btn:hover{filter:brightness(1.2)}
+  .preset-btn.active{outline:2px solid rgba(255,255,255,.25);outline-offset:1px}
+  .preset-btn .emoji{font-size:1.1rem}
+  .preset-btn .lbl{font-size:.7rem;font-weight:600;margin-top:2px;line-height:1.2}
+  .preset-btn.c{border-color:#1d4ed8;color:#93c5fd}
+  .preset-btn.m{border-color:#92400e;color:#fcd34d}
+  .preset-btn.o{border-color:#065f46;color:#6ee7b7}
+  .preset-desc{background:var(--gray-800);border:1px solid var(--gray-700);border-radius:8px;padding:8px 10px;font-size:.7rem;color:var(--gray-400);line-height:1.7;margin-bottom:14px}
+  .section-label{font-size:.65rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:12px 0 8px}
+  .section-label.green{color:var(--emerald)}
+  .section-label.red{color:var(--red)}
+  .section-label.blue{color:#60a5fa}
+  .slider-row{margin-bottom:10px}
+  .slider-row .top{display:flex;justify-content:space-between;margin-bottom:3px}
+  .slider-row .top span:first-child{font-size:.7rem;color:var(--gray-400)}
+  .slider-row .top span:last-child{font-size:.7rem;font-weight:700;color:var(--emerald)}
+  input[type=range]{width:100%;height:6px;border-radius:3px;appearance:none;outline:none;cursor:pointer;background:var(--gray-700)}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:var(--emerald);cursor:pointer}
+  /* RIGHT */
+  .right{flex:1;padding:18px;overflow:auto}
+  .tabs{display:flex;gap:6px;background:var(--gray-900);border-radius:12px;padding:4px;width:fit-content;margin-bottom:18px}
+  .tab{padding:6px 16px;border-radius:8px;border:none;background:transparent;color:var(--gray-400);font-size:.85rem;font-weight:500;cursor:pointer;transition:all .15s}
+  .tab.active{background:#059669;color:#fff}
+  .tab:hover:not(.active){color:#fff}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .kpi-grid.c3{grid-template-columns:repeat(3,1fr)}
+  .kpi{background:var(--gray-800);border:1px solid var(--gray-700);border-radius:12px;padding:14px}
+  .kpi .lbl{font-size:.7rem;color:var(--gray-400);margin-bottom:4px}
+  .kpi .val{font-size:1.2rem;font-weight:700}
+  .kpi .sub{font-size:.7rem;margin-top:4px}
+  .card{background:var(--gray-800);border:1px solid var(--gray-700);border-radius:12px;padding:16px;margin-bottom:12px}
+  .card h3{font-size:.85rem;font-weight:700;color:#d1d5db;margin-bottom:12px}
+  /* Advisor */
+  .advisor-wrap{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tip{border-radius:8px;border:1px solid;padding:10px}
+  .tip .tip-title{font-size:.72rem;font-weight:600;margin-bottom:3px}
+  .tip .tip-body{font-size:.68rem;color:#d1d5db;line-height:1.5}
+  .tip.yellow{border-color:#78350f;background:rgba(120,53,15,.15);color:#fcd34d}
+  .tip.emerald{border-color:#065f46;background:rgba(6,95,70,.15);color:#6ee7b7}
+  .tip.red{border-color:#7f1d1d;background:rgba(127,29,29,.2);color:#fca5a5}
+  .tip.orange{border-color:#7c2d12;background:rgba(124,45,18,.15);color:#fdba74}
+  .tip.blue{border-color:#1e3a8a;background:rgba(30,58,138,.15);color:#93c5fd}
+  .tip.purple{border-color:#4c1d95;background:rgba(76,29,149,.15);color:#c4b5fd}
+  /* Occ table */
+  .occ-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .occ-cell{background:var(--gray-900);border:1px solid var(--gray-700);border-radius:8px;padding:10px;text-align:center}
+  .occ-cell.active{border-color:var(--emerald);background:rgba(16,185,129,.1)}
+  .occ-cell .pct{font-size:.7rem;color:var(--gray-400)}
+  .occ-cell .inc{font-size:.65rem;color:var(--gray-500);margin:2px 0}
+  .occ-cell .net{font-size:.72rem;font-weight:700}
+  /* Sensitivity */
+  .sens-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .sens-cell{background:var(--gray-900);border:1px solid var(--gray-700);border-radius:8px;padding:10px;text-align:center}
+  .sens-cell.current{border-color:#059669;background:rgba(5,150,105,.1)}
+  .sens-cell .delta{font-size:.7rem;color:var(--gray-400)}
+  .sens-cell .price{font-size:.65rem;color:var(--gray-500);margin:2px 0}
+  .sens-cell .net{font-size:.72rem;font-weight:700}
+  .sens-cell .now{font-size:.65rem;color:var(--emerald);margin-top:2px}
+  /* PL */
+  .pl-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(55,65,81,.5);font-size:.8rem}
+  .pl-row .name{color:var(--gray-400)}
+  .pl-row .val.inc{color:var(--emerald)}
+  .pl-row .val.exp{color:var(--red)}
+  .pl-total{display:flex;justify-content:space-between;padding:10px 0 0;font-size:.95rem;font-weight:700}
+  /* Expense bars */
+  .exp-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .exp-row .name{font-size:.72rem;color:var(--gray-400);width:100px}
+  .bar-bg{flex:1;background:var(--gray-700);border-radius:4px;height:6px}
+  .bar-fill{height:6px;border-radius:4px;background:var(--red)}
+  .exp-row .amt{font-size:.72rem;color:#fca5a5;width:80px;text-align:right}
+  /* Yield bench */
+  .bench-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .bench-row .name{font-size:.72rem;color:var(--gray-400);width:110px}
+  .bench-bar-bg{flex:1;background:var(--gray-700);border-radius:4px;height:8px}
+  .bench-bar-fill{height:8px;border-radius:4px;transition:width .3s}
+  .bench-row .pct{font-size:.8rem;font-weight:700;width:48px;text-align:right}
+  .bench-row .rating{font-size:.72rem;width:60px}
+  /* Summary grid */
+  .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .sum-cell{background:var(--gray-900);border-radius:8px;padding:10px}
+  .sum-cell .lbl{font-size:.68rem;color:var(--gray-500)}
+  .sum-cell .val{font-size:.85rem;font-weight:700;margin-top:2px}
+  .panel{display:none}
+  .panel.active{display:block}
+  .green{color:var(--emerald)}
+  .red{color:var(--red)}
+  .blue-c{color:#93c5fd}
+  .orange-c{color:#fdba74}
+  canvas{max-height:240px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🏠 Rental Property Dashboard</h1>
+    <p>วิเคราะห์การลงทุนอสังหาริมทรัพย์แบบ Real-time</p>
+  </div>
+  <span class="badge profit" id="statusBadge">✅ กำไร</span>
+</div>
+
+<div class="layout">
+  <!-- LEFT -->
+  <div class="left">
+    <p style="font-size:.7rem;color:var(--gray-500);margin-bottom:6px">🎯 โหลดค่าแนะนำสำเร็จรูป</p>
+    <div class="preset-grid">
+      <button class="preset-btn c" onclick="loadPreset('c')"><div class="emoji">🛡️</div><div class="lbl">Conserv.</div></button>
+      <button class="preset-btn m" onclick="loadPreset('m')"><div class="emoji">⚖️</div><div class="lbl">Moderate</div></button>
+      <button class="preset-btn o" onclick="loadPreset('o')"><div class="emoji">🚀</div><div class="lbl">Optimistic</div></button>
+    </div>
+    <div class="preset-desc">
+      <span style="color:#93c5fd;font-weight:600">🛡️ Conserv.</span> occupancy ต่ำ ค่าใช้จ่ายสูง มือใหม่<br/>
+      <span style="color:#fcd34d;font-weight:600">⚖️ Moderate</span> ค่าเฉลี่ยคอนโดเมือง<br/>
+      <span style="color:#6ee7b7;font-weight:600">🚀 Optimistic</span> ทำเลดี เต็มแทบตลอด
+    </div>
+
+    <div class="section-label green">รายได้</div>
+    <div class="slider-row"><div class="top"><span>ค่าเช่ารายเดือน</span><span id="v_rent">฿22,000</span></div><input type="range" id="s_rent" min="3000" max="50000" step="500" value="22000" oninput="update()"></div>
+    <div class="slider-row"><div class="top"><span>อัตราการเข้าพัก (Occupancy)</span><span id="v_occ">85%</span></div><input type="range" id="s_occ" min="50" max="100" step="1" value="85" oninput="update()"></div>
+
+    <div class="section-label red">ค่าใช้จ่าย</div>
+    <div class="slider-row"><div class="top"><span>ค่าจัดการ/นายหน้า</span><span id="v_mgmt">7%</span></div><input type="range" id="s_mgmt" min="0" max="20" step="0.5" value="7" oninput="update()"></div>
+    <div class="slider-row"><div class="top"><span>ค่าซ่อมบำรุง/เดือน</span><span id="v_maint">฿1,200</span></div><input type="range" id="s_maint" min="0" max="10000" step="100" value="1200" oninput="update()"></div>
+    <div class="slider-row"><div class="top"><span>ค่าประกัน/เดือน</span><span id="v_ins">฿600</span></div><input type="range" id="s_ins" min="0" max="5000" step="100" value="600" oninput="update()"></div>
+    <div class="slider-row"><div class="top"><span>ภาษีที่ดิน/เดือน</span><span id="v_tax">฿400</span></div><input type="range" id="s_tax" min="0" max="5000" step="100" value="400" oninput="update()"></div>
+    <div class="slider-row"><div class="top"><span>ค่าใช้จ่ายอื่นๆ/เดือน</span><span id="v_other">฿300</span></div><input type="range" id="s_other" min="0" max="5000" step="100" value="300" oninput="update()"></div>
+
+    <div class="section-label blue">สินเชื่อ / Mortgage</div>
+    <div class="slider-row"><div class="top"><span>ราคาทรัพย์สิน</span><span id="v_prop">฿3,500,000</span></div><input type="range" id="s_prop" min="500000" max="20000000" step="100000" value="3500000" oninput="update()"></div>
+    <div class="slider-row"><div class="top"><span>วงเงินกู้</span><span id="v_loan">฿2,000,000</span></div><input type="range" id="s_loan" min="0" max="3500000" step="100000" value="2000000" oninput="update()"></div>
+    <div class="slider-row"><div class="top"><span>ดอกเบี้ย (%/ปี)</span><span id="v_rate">4.0%</span></div><input type="range" id="s_rate" min="1" max="10" step="0.1" value="4.0" oninput="update()"></div>
+    <div class="slider-row"><div class="top"><span>ระยะเวลากู้ (ปี)</span><span id="v_years">25 ปี</span></div><input type="range" id="s_years" min="5" max="30" step="1" value="25" oninput="update()"></div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('overview',this)">ภาพรวม</button>
+      <button class="tab" onclick="switchTab('cashflow',this)">Cash Flow</button>
+      <button class="tab" onclick="switchTab('pl',this)">P&L</button>
+      <button class="tab" onclick="switchTab('roi',this)">ROI / Yield</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div id="tab_overview" class="panel active">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">รายได้สุทธิ/เดือน</div><div class="val" id="k_net">-</div><div class="sub" id="k_netSub">-</div></div>
+        <div class="kpi"><div class="lbl">รายได้จริง/เดือน</div><div class="val blue-c" id="k_gross">-</div><div class="sub" id="k_grossSub" style="color:var(--gray-500)">-</div></div>
+        <div class="kpi"><div class="lbl">ค่าใช้จ่ายรวม/เดือน</div><div class="val red" id="k_exp">-</div><div class="sub red" id="k_expSub">-</div></div>
+        <div class="kpi"><div class="lbl">Break-even Occupancy</div><div class="val" id="k_be">-</div><div class="sub" id="k_beSub">-</div></div>
+      </div>
+
+      <!-- Smart Advisor -->
+      <div class="card">
+        <h3>🧠 Smart Advisor <span style="font-weight:400;font-size:.72rem;color:var(--gray-500)">(real-time)</span></h3>
+        <div class="advisor-wrap" id="advisorWrap"></div>
+      </div>
+
+      <div class="card">
+        <h3>📊 ผลกระทบของ Occupancy Rate ต่อกำไร</h3>
+        <div class="occ-grid" id="occGrid"></div>
+      </div>
+      <div class="card">
+        <h3>💰 Sensitivity: ราคาเช่า vs กำไรสุทธิ/ปี</h3>
+        <div class="sens-grid" id="sensGrid"></div>
+      </div>
+    </div>
+
+    <!-- CASH FLOW -->
+    <div id="tab_cashflow" class="panel">
+      <div class="kpi-grid c3">
+        <div class="kpi"><div class="lbl">Cash Flow/เดือน</div><div class="val" id="cf_month">-</div></div>
+        <div class="kpi"><div class="lbl">Cash Flow/ปี</div><div class="val" id="cf_year">-</div></div>
+        <div class="kpi"><div class="lbl">Cash-on-Cash Return</div><div class="val blue-c" id="cf_coc">-</div><div class="sub" id="cf_cocSub" style="color:var(--gray-500)">-</div></div>
+      </div>
+      <div class="card"><h3>📈 Cash Flow Projection 12 เดือน</h3><canvas id="cfChart"></canvas></div>
+      <div class="card">
+        <h3>💸 สรุปค่าใช้จ่ายรายเดือน</h3>
+        <div id="expBars"></div>
+        <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid var(--gray-700);margin-top:4px">
+          <span style="font-size:.8rem;font-weight:700;color:#d1d5db">รวมค่าใช้จ่าย</span>
+          <span style="font-size:.9rem;font-weight:700;color:var(--red)" id="expTotal">-</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- P&L -->
+    <div id="tab_pl" class="panel">
+      <div class="kpi-grid c3">
+        <div class="kpi"><div class="lbl">รายได้รวม/ปี</div><div class="val green" id="pl_inc">-</div></div>
+        <div class="kpi"><div class="lbl">ค่าใช้จ่ายรวม/ปี</div><div class="val red" id="pl_exp">-</div></div>
+        <div class="kpi"><div class="lbl">กำไรสุทธิ/ปี</div><div class="val" id="pl_net">-</div></div>
+      </div>
+      <div class="card"><h3>📊 Profit & Loss Statement (รายปี)</h3><canvas id="plChart"></canvas></div>
+      <div class="card">
+        <h3>📋 P&L Breakdown</h3>
+        <div id="plBreakdown"></div>
+      </div>
+    </div>
+
+    <!-- ROI -->
+    <div id="tab_roi" class="panel">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">Gross Yield</div><div class="val green" id="r_gy">-</div><div class="sub" style="color:var(--gray-500)">รายได้เช่า / มูลค่าทรัพย์</div></div>
+        <div class="kpi"><div class="lbl">Net Yield</div><div class="val" id="r_ny">-</div><div class="sub" style="color:var(--gray-500)">หลังหักค่าใช้จ่ายทั้งหมด</div></div>
+        <div class="kpi"><div class="lbl">Cap Rate</div><div class="val" style="color:#c4b5fd" id="r_cap">-</div><div class="sub" style="color:var(--gray-500)">ไม่รวม Mortgage</div></div>
+        <div class="kpi"><div class="lbl">Cash-on-Cash</div><div class="val orange-c" id="r_coc">-</div><div class="sub" id="r_cocSub" style="color:var(--gray-500)">-</div></div>
+      </div>
+      <div class="card">
+        <h3>📐 Yield Benchmark (อสังหาฯ ไทย)</h3>
+        <div id="benchRows"></div>
+      </div>
+      <div class="card">
+        <h3>🎯 สรุปการลงทุน</h3>
+        <div class="summary-grid" id="summaryGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const SEASONAL = [0.95,0.9,1.0,1.05,1.1,1.0,0.95,0.95,1.0,1.05,1.1,1.15];
+const PRESETS = {
+  c:{rent:18000,occ:80,mgmt:8,maint:1500,ins:600,tax:400,other:400,prop:2500000,loan:1500000,rate:4.5,years:25},
+  m:{rent:25000,occ:85,mgmt:7,maint:1200,ins:600,tax:400,other:300,prop:3500000,loan:2000000,rate:4.0,years:25},
+  o:{rent:30000,occ:95,mgmt:5,maint:1000,ins:600,tax:400,other:300,prop:4000000,loan:2500000,rate:3.5,years:20}
+};
+
+let cfChartInst=null, plChartInst=null;
+
+const fmt = n => '฿'+Math.round(n).toLocaleString('th-TH');
+const pct = n => n.toFixed(1)+'%';
+const g = id => document.getElementById(id);
+const gv = id => parseFloat(g(id).value);
+
+function mortgage(loan,rate,years){
+  if(!loan) return 0;
+  const r=rate/100/12, n=years*12;
+  return loan*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1);
+}
+
+function loadPreset(k){
+  const p=PRESETS[k];
+  g('s_rent').value=p.rent; g('s_occ').value=p.occ;
+  g('s_mgmt').value=p.mgmt; g('s_maint').value=p.maint;
+  g('s_ins').value=p.ins; g('s_tax').value=p.tax;
+  g('s_other').value=p.other; g('s_prop').value=p.prop;
+  g('s_loan').max=p.prop; g('s_loan').value=p.loan;
+  g('s_rate').value=p.rate; g('s_years').value=p.years;
+  document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.preset-btn.'+k).classList.add('active');
+  update();
+}
+
+function switchTab(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  g('tab_'+id).classList.add('active'); btn.classList.add('active');
+  update();
+}
+
+function update(){
+  const rent=gv('s_rent'), occ=gv('s_occ'), mgmtFee=gv('s_mgmt');
+  const maint=gv('s_maint'), ins=gv('s_ins'), tax=gv('s_tax'), other=gv('s_other');
+  const prop=gv('s_prop'), loan=gv('s_loan'), rate=gv('s_rate'), years=gv('s_years');
+
+  // update loan max
+  g('s_loan').max = prop;
+  if(loan > prop){ g('s_loan').value = prop; }
+
+  // update slider labels
+  g('v_rent').textContent=fmt(rent); g('v_occ').textContent=occ+'%';
+  g('v_mgmt').textContent=mgmtFee+'%'; g('v_maint').textContent=fmt(maint);
+  g('v_ins').textContent=fmt(ins); g('v_tax').textContent=fmt(tax);
+  g('v_other').textContent=fmt(other); g('v_prop').textContent=fmt(prop);
+  g('v_loan').textContent=fmt(loan); g('v_rate').textContent=rate.toFixed(1)+'%';
+  g('v_years').textContent=years+' ปี';
+
+  // update slider gradient
+  document.querySelectorAll('input[type=range]').forEach(s=>{
+    const p=((s.value-s.min)/(s.max-s.min))*100;
+    s.style.background=`linear-gradient(to right,#10b981 0%,#10b981 ${p}%,#374151 ${p}%,#374151 100%)`;
+  });
+
+  const mtg = mortgage(loan, rate, years);
+  const grossM = rent*(occ/100);
+  const grossA = grossM*12;
+  const mgmtCost = grossM*(mgmtFee/100);
+  const fixedExp = maint+ins+tax+other+mtg;
+  const totalExp = mgmtCost+fixedExp;
+  const netM = grossM-totalExp;
+  const netA = netM*12;
+  const equity = prop-loan;
+  const grossYield = (rent*12/prop)*100;
+  const netYield = (netA/prop)*100;
+  const noi = grossA-(mgmtCost+maint+ins+tax+other)*12;
+  const capRate = (noi/prop)*100;
+  const cashOnCash = equity>0?(netA/equity)*100:0;
+  const beOcc = rent>0?(fixedExp/(rent*(1-mgmtFee/100)))*100:100;
+
+  // Status badge
+  const badge=g('statusBadge');
+  if(netM>=0){badge.textContent='✅ กำไร';badge.className='badge profit';}
+  else{badge.textContent='⚠️ ขาดทุน';badge.className='badge loss';}
+
+  // KPI
+  g('k_net').textContent=fmt(netM); g('k_net').className='val '+(netM>=0?'green':'red');
+  g('k_netSub').textContent='ต่อปี '+fmt(netA); g('k_netSub').style.color=netM>=0?'var(--emerald)':'var(--red)';
+  g('k_gross').textContent=fmt(grossM);
+  g('k_grossSub').textContent='Occupancy '+pct(occ);
+  g('k_exp').textContent=fmt(totalExp);
+  g('k_expSub').textContent='ผ่อนธนาคาร '+fmt(mtg);
+  g('k_be').textContent=pct(beOcc); g('k_be').className='val '+(beOcc<=occ?'green':'orange-c');
+  g('k_beSub').textContent=beOcc<=occ?'✅ ปลอดภัย':'⚠️ ต่ำกว่า Break-even';
+  g('k_beSub').style.color=beOcc<=occ?'var(--emerald)':'var(--orange)';
+
+  // Smart Advisor
+  const tips=buildTips(rent,occ,mgmtFee,maint,ins,other,prop,loan,rate,grossM,netYield,mtg,cashOnCash);
+  const aw=g('advisorWrap'); aw.innerHTML='';
+  tips.forEach(t=>{
+    aw.innerHTML+=`<div class="tip ${t.color}"><div class="tip-title">${t.icon} ${t.title}</div><div class="tip-body">${t.body}</div></div>`;
+  });
+
+  // Occupancy grid
+  const og=g('occGrid'); og.innerHTML='';
+  [60,70,80,90,100].forEach(o=>{
+    const inc=rent*(o/100), net=inc-totalExp;
+    const active=occ>=o-5&&occ<o+5;
+    og.innerHTML+=`<div class="occ-cell${active?' active':''}"><div class="pct">${o}%</div><div class="inc">${fmt(inc)}</div><div class="net ${net>=0?'green':'red'}">${fmt(net)}</div></div>`;
+  });
+
+  // Sensitivity grid
+  const sg=g('sensGrid'); sg.innerHTML='';
+  [-20,-10,0,10,20].forEach(d=>{
+    const ar=rent*(1+d/100), ag=ar*(occ/100), am=ag*(mgmtFee/100);
+    const an=(ag-am-maint-ins-tax-other-mtg)*12;
+    sg.innerHTML+=`<div class="sens-cell${d===0?' current':''}"><div class="delta">${d>0?'+':''}${d}%</div><div class="price">${fmt(ar)}</div><div class="net ${an>=0?'green':'red'}">${fmt(an)}</div>${d===0?'<div class="now">◀ ปัจจุบัน</div>':''}</div>`;
+  });
+
+  // Cash Flow tab
+  g('cf_month').textContent=fmt(netM); g('cf_month').className='val '+(netM>=0?'green':'red');
+  g('cf_year').textContent=fmt(netA); g('cf_year').className='val '+(netA>=0?'green':'red');
+  g('cf_coc').textContent=pct(cashOnCash);
+  g('cf_cocSub').textContent='Equity '+fmt(equity);
+
+  const cfData=MONTHS.map((m,i)=>({
+    inc:Math.round(grossM*SEASONAL[i]),
+    exp:Math.round(totalExp),
+    net:Math.round(grossM*SEASONAL[i]-totalExp)
+  }));
+
+  if(cfChartInst){cfChartInst.destroy();}
+  cfChartInst=new Chart(g('cfChart'),{type:'line',data:{labels:MONTHS,datasets:[
+    {label:'รายได้',data:cfData.map(d=>d.inc),borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.15)',fill:true,tension:.4,borderWidth:2,pointRadius:3},
+    {label:'ค่าใช้จ่าย',data:cfData.map(d=>d.exp),borderColor:'#ef4444',fill:false,tension:.4,borderWidth:2,borderDash:[6,3],pointRadius:3},
+    {label:'กำไร',data:cfData.map(d=>d.net),borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.1)',fill:true,tension:.4,borderWidth:2,pointRadius:3}
+  ]},options:{responsive:true,plugins:{legend:{labels:{color:'#9ca3af',font:{size:11}}}},scales:{x:{ticks:{color:'#9ca3af',font:{size:11}},grid:{color:'#1f2937'}},y:{ticks:{color:'#9ca3af',font:{size:11},callback:v=>(v/1000).toFixed(0)+'k'},grid:{color:'#1f2937'}}}}});
+
+  // Expense bars
+  const expItems=[{n:'ค่าจัดการ',v:mgmtCost},{n:'ค่าซ่อมบำรุง',v:maint},{n:'ค่าประกัน',v:ins},{n:'ภาษี',v:tax},{n:'อื่นๆ',v:other},{n:'ผ่อนธนาคาร',v:mtg}];
+  g('expBars').innerHTML=expItems.map(e=>`<div class="exp-row"><span class="name">${e.n}</span><div class="bar-bg"><div class="bar-fill" style="width:${Math.min((e.v/totalExp)*100,100)}%"></div></div><span class="amt">${fmt(e.v)}</span></div>`).join('');
+  g('expTotal').textContent=fmt(totalExp);
+
+  // P&L tab
+  g('pl_inc').textContent=fmt(grossA);
+  g('pl_exp').textContent=fmt(totalExp*12);
+  g('pl_net').textContent=fmt(netA); g('pl_net').className='val '+(netA>=0?'green':'red');
+
+  if(plChartInst){plChartInst.destroy();}
+  plChartInst=new Chart(g('plChart'),{type:'bar',data:{labels:MONTHS,datasets:[
+    {label:'รายได้',data:MONTHS.map((_,i)=>Math.round(grossM*SEASONAL[i])),backgroundColor:'#10b981',borderRadius:4},
+    {label:'ค่าใช้จ่าย',data:MONTHS.map(()=>Math.round(totalExp)),backgroundColor:'#ef4444',borderRadius:4},
+    {label:'กำไร',data:MONTHS.map((_,i)=>Math.round(grossM*SEASONAL[i]-totalExp)),backgroundColor:'#3b82f6',borderRadius:4}
+  ]},options:{responsive:true,plugins:{legend:{labels:{color:'#9ca3af',font:{size:11}}}},scales:{x:{ticks:{color:'#9ca3af',font:{size:11}},grid:{color:'#1f2937'}},y:{ticks:{color:'#9ca3af',font:{size:11},callback:v=>(v/1000).toFixed(0)+'k'},grid:{color:'#1f2937'}}}}});
+
+  const plItems=[
+    {n:'ค่าเช่าทั้งหมด',v:rent*12,t:'inc'},{n:'รายได้จริง (หลัง vacancy)',v:grossA,t:'inc'},
+    {n:'ค่าจัดการ',v:mgmtCost*12,t:'exp'},{n:'ค่าซ่อมบำรุง',v:maint*12,t:'exp'},
+    {n:'ประกันภัย',v:ins*12,t:'exp'},{n:'ภาษี',v:tax*12,t:'exp'},
+    {n:'ค่าใช้จ่ายอื่นๆ',v:other*12,t:'exp'},{n:'เงินผ่อนธนาคาร',v:mtg*12,t:'exp'}
+  ];
+  g('plBreakdown').innerHTML=plItems.map(p=>`<div class="pl-row"><span class="name">${p.n}</span><span class="val ${p.t}">${p.t==='exp'?'-':''}${fmt(p.v)}</span></div>`).join('')
+    +`<div class="pl-total"><span>กำไรสุทธิ</span><span class="${netA>=0?'green':'red'}">${fmt(netA)}</span></div>`;
+
+  // ROI tab
+  g('r_gy').textContent=pct(grossYield);
+  g('r_ny').textContent=pct(netYield); g('r_ny').className='val '+(netYield>0?'blue-c':'red');
+  g('r_cap').textContent=pct(capRate);
+  g('r_coc').textContent=pct(cashOnCash);
+  g('r_cocSub').textContent='ลงทุนจริง '+fmt(equity);
+
+  const benchItems=[
+    {n:'Gross Yield',v:grossYield,ok:4,good:6},
+    {n:'Net Yield',v:netYield,ok:2,good:5},
+    {n:'Cap Rate',v:capRate,ok:4,good:6},
+    {n:'Cash-on-Cash',v:cashOnCash,ok:5,good:8}
+  ];
+  g('benchRows').innerHTML=benchItems.map(b=>{
+    const color=b.v>=b.good?'#10b981':b.v>=b.ok?'#f59e0b':'#ef4444';
+    const lbl=b.v>=b.good?'🟢 ดีมาก':b.v>=b.ok?'🟡 พอใช้':'🔴 ต่ำ';
+    return `<div class="bench-row"><span class="name">${b.n}</span><div class="bench-bar-bg"><div class="bench-bar-fill" style="width:${Math.min((b.v/15)*100,100)}%;background:${color}"></div></div><span class="pct" style="color:${color}">${pct(b.v)}</span><span class="rating">${lbl}</span></div>`;
+  }).join('');
+
+  const payback=netA>0?(equity/netA).toFixed(1)+' ปี':'N/A';
+  const sumItems=[
+    {l:'มูลค่าทรัพย์สิน',v:fmt(prop)},{l:'วงเงินกู้',v:fmt(loan)},
+    {l:'เงินลงทุนจริง (Equity)',v:fmt(equity)},{l:'ผ่อนธนาคาร/เดือน',v:fmt(mtg)},
+    {l:'Payback Period',v:payback},{l:'Break-even Occupancy',v:pct(beOcc)}
+  ];
+  g('summaryGrid').innerHTML=sumItems.map(s=>`<div class="sum-cell"><div class="lbl">${s.l}</div><div class="val">${s.v}</div></div>`).join('');
+}
+
+function buildTips(rent,occ,mgmtFee,maint,ins,other,prop,loan,rate,grossM,netYield,mtg,cashOnCash){
+  const tips=[];
+  const rentToValue=(rent*12/prop)*100;
+  const unnecessaryExp=maint+ins+other;
+  const curMonth=new Date().getMonth();
+  const highSeason=[10,11,0,3,4].includes(curMonth);
+  const nextHS=curMonth<=4?'เมษายน–พฤษภาคม':'พฤศจิกายน–มกราคม';
+
+  // ราคาเช่า vs ตลาด
+  if(rentToValue<4)
+    tips.push({icon:'💡',color:'yellow',title:'ราคาเช่าต่ำกว่าตลาด',body:`Gross Yield ${rentToValue.toFixed(1)}% ต่ำกว่าเกณฑ์ดี (4–6%) ลองปรับค่าเช่าขึ้น ${fmt(Math.max(prop*0.005-rent,0))}/เดือน`});
+  else if(rentToValue<6)
+    tips.push({icon:'✅',color:'emerald',title:'ราคาเช่าอยู่ในเกณฑ์ตลาด',body:`Gross Yield ${rentToValue.toFixed(1)}% อยู่ในช่วงมาตรฐาน (4–6%) ราคาปัจจุบันเหมาะสมดีแล้ว`});
+  else
+    tips.push({icon:'🌟',color:'emerald',title:'ราคาเช่าดีกว่าตลาด',body:`Gross Yield ${rentToValue.toFixed(1)}% สูงกว่าค่าเฉลี่ยตลาด (4–6%) ราคาของคุณอยู่ในระดับพรีเมียม`});
+
+  // Net Yield
+  if(netYield<0)
+    tips.push({icon:'🚨',color:'red',title:'Net Yield ติดลบ — ขาดทุน',body:`Net Yield ${netYield.toFixed(1)}% ติดลบ ควรลดค่าใช้จ่ายหรือขึ้นค่าเช่าก่อนตัดสินใจปล่อยเช่าต่อ`});
+  else if(netYield<2)
+    tips.push({icon:'📉',color:'orange',title:'Net Yield ต่ำกว่าเกณฑ์',body:`Net Yield ${netYield.toFixed(1)}% ต่ำกว่าดอกเบี้ยเงินฝาก ลองรีไฟแนนซ์หรือลดค่าใช้จ่ายคงที่`});
+  else if(netYield>=5)
+    tips.push({icon:'🏆',color:'emerald',title:'Net Yield ดีเยี่ยม',body:`Net Yield ${netYield.toFixed(1)}% อยู่ระดับที่นักลงทุนมืออาชีพพอใจ (>5%) รักษาระดับนี้ไว้`});
+
+  // ค่าใช้จ่าย
+  if(mgmtFee>8)
+    tips.push({icon:'✂️',color:'blue',title:'ค่าจัดการสูงกว่ามาตรฐาน',body:`ค่าจัดการ ${mgmtFee}% สูงกว่าค่าเฉลี่ย (5–8%) ประหยัดได้ ${fmt((mgmtFee-8)/100*grossM)}/เดือน`});
+  if(unnecessaryExp>rent*0.15)
+    tips.push({icon:'🔧',color:'blue',title:'ค่าซ่อม+ประกัน+อื่นๆ สูงเกินไป',body:`รวม ${fmt(unnecessaryExp)}/เดือน (${((unnecessaryExp/rent)*100).toFixed(0)}% ของค่าเช่า) เกิน 15% ลองเปรียบเทียบประกันใหม่ทุกปี`});
+  if(rate>5)
+    tips.push({icon:'🏦',color:'purple',title:'ดอกเบี้ยสูง — ควรรีไฟแนนซ์',body:`ดอกเบี้ย ${rate}% สูงกว่าตลาด (3.5–4.5%) รีไฟแนนซ์อาจประหยัดได้ถึง ${fmt(mtg*0.15)}/เดือน`});
+
+  // เวลาขึ้นราคา
+  if(occ>=85&&highSeason)
+    tips.push({icon:'📅',color:'emerald',title:'ตอนนี้คือช่วงดีที่สุดในการขึ้นราคา!',body:`Occupancy ${occ}% + High Season ขึ้น 5–10% (${fmt(rent*0.05)}–${fmt(rent*0.1)}/เดือน) ได้เลย`});
+  else if(occ>=85&&!highSeason)
+    tips.push({icon:'📅',color:'yellow',title:'รอขึ้นราคาช่วง High Season',body:`Occupancy ดีที่ ${occ}% รอถึง${nextHS}แล้วค่อยขึ้นราคาจะได้ผลดีกว่า`});
+  else if(occ<80)
+    tips.push({icon:'⚠️',color:'orange',title:'Occupancy ต่ำ — อย่าเพิ่งขึ้นราคา',body:`Occupancy ${occ}% ต่ำ ควรเพิ่มการตลาดหรือลดราคา 5–10% ก่อน`});
+
+  return tips;
+}
+
+// init
+update();
+</script>
+</body>
+</html>
